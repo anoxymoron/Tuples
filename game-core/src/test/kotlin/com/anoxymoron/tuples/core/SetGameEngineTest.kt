@@ -363,7 +363,7 @@ class SetGameEngineTest {
         assertEquals(3_000L, engine.state.activeClaim?.remainingMs(7_000L))
 
         // Pause for 60 seconds (e.g., app backgrounded)
-        val paused = engine.dispatch(GameCommand.PauseGame, nowMs = 7_000L)
+        val paused = engine.dispatch(GameCommand.PauseGame(), nowMs = 7_000L)
         assertTrue(paused.isPaused)
         assertEquals(6_000L, paused.elapsedMs())
 
