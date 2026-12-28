@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+      Three fanned cards forming an all-4-attributes-different Set (Left -> Center -> Right in front):
+        Left (back):    1 Red Solid Oval
+        Center (mid):   2 Green Striped Diamonds
+        Right (front):  3 Purple Open Squiggles
+      Scaled comfortably inside the 66dp Material adaptive icon safe zone.
+    -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.91"
+        android:scaleY="0.91"
+        android:translateY="0.5">
+
+        <!-- 1. LEFT CARD (back): 1 Red Solid Oval (center 36.5, 56; rotated -14 deg) -->
+        <group
+            android:pivotX="36.5"
+            android:pivotY="56"
+            android:rotation="-14">
+            <!-- Soft Material shadow -->
+            <path
+                android:fillColor="#44000000"
+                android:pathData="M30.5,42.5 L44.5,42.5 A3,3 0 0 1 47.5,45.5 L47.5,69.5 A3,3 0 0 1 44.5,72.5 L30.5,72.5 A3,3 0 0 1 27.5,69.5 L27.5,45.5 A3,3 0 0 1 30.5,42.5 Z" />
+            <!-- Card body -->
+            <path
+                android:fillColor="#F2EFE6"
+                android:strokeColor="#D5CEBC"
+                android:strokeWidth="0.7"
+                android:pathData="M29.5,41 L43.5,41 A3,3 0 0 1 46.5,44 L46.5,68 A3,3 0 0 1 43.5,71 L29.5,71 A3,3 0 0 1 26.5,68 L26.5,44 A3,3 0 0 1 29.5,41 Z" />
+            <!-- 1 Red Solid Oval -->
+            <path
+                android:fillColor="#D92B3A"
+                android:pathData="M31.9,52.9 L38.9,52.9 A3.1,3.1 0 0 1 42.0,56 A3.1,3.1 0 0 1 38.9,59.1 L31.9,59.1 A3.1,3.1 0 0 1 28.8,56 A3.1,3.1 0 0 1 31.9,52.9 Z" />
+        </group>
+
+        <!-- 2. CENTER CARD (middle): 2 Green Striped Diamonds (center 54, 51; upright) -->
+        <group>
+            <!-- Soft Material shadow casting onto Left card -->
+            <path
+                android:fillColor="#4E000000"
+                android:pathData="M45.8,37.4 L59.8,37.4 A3.2,3.2 0 0 1 63.0,40.6 L63.0,65.0 A3.2,3.2 0 0 1 59.8,68.2 L45.8,68.2 A3.2,3.2 0 0 1 42.6,65.0 L42.6,40.6 A3.2,3.2 0 0 1 45.8,37.4 Z" />
+            <!-- Card body -->
+            <path
+                android:fillColor="#F8F6EF"
+                android:strokeColor="#DDD6C5"
+                android:strokeWidth="0.7"
+                android:pathData="M47,35.5 L61,35.5 A3.2,3.2 0 0 1 64.2,38.7 L64.2,63.3 A3.2,3.2 0 0 1 61,66.5 L47,66.5 A3.2,3.2 0 0 1 43.8,63.3 L43.8,38.7 A3.2,3.2 0 0 1 47,35.5 Z" />
+            <!-- Striped fill clipped cleanly inside both diamonds -->
+            <clip-path
+                android:pathData="M52.8,42.7 L59.4,46.0 L52.8,49.3 L46.2,46.0 Z M52.8,52.7 L59.4,56.0 L52.8,59.3 L46.2,56.0 Z" />
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#178A4C"
+                android:strokeWidth="0.95"
+                android:pathData="M48.6,42 L48.6,60 M50.7,42 L50.7,60 M52.8,42 L52.8,60 M54.9,42 L54.9,60 M57.0,42 L57.0,60" />
+        </group>
+        <!-- Crisp outlines for both diamonds drawn unclipped on top of Center card -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#178A4C"
+            android:strokeWidth="1.25"
+            android:strokeLineJoin="round"
+            android:pathData="M52.8,42.7 L59.4,46.0 L52.8,49.3 L46.2,46.0 Z M52.8,52.7 L59.4,56.0 L52.8,59.3 L46.2,56.0 Z" />
+
+        <!-- 3. RIGHT CARD (front): 3 Purple Open Squiggles (center 71.5, 56; rotated +14 deg) -->
+        <group
+            android:pivotX="71.5"
+            android:pivotY="56"
+            android:rotation="14">
+            <!-- Elevated Material shadow casting down-left onto Center card -->
+            <path
+                android:fillColor="#55000000"
+                android:pathData="M63.3,42.8 L77.3,42.8 A3.2,3.2 0 0 1 80.5,46.0 L80.5,69.8 A3.2,3.2 0 0 1 77.3,73.0 L63.3,73.0 A3.2,3.2 0 0 1 60.1,69.8 L60.1,46.0 A3.2,3.2 0 0 1 63.3,42.8 Z" />
+            <!-- Card body (brightest ivory on top) -->
+            <path
+                android:fillColor="#FCFBF6"
+                android:strokeColor="#E0DACB"
+                android:strokeWidth="0.7"
+                android:pathData="M64.5,41 L78.5,41 A3.2,3.2 0 0 1 81.7,44.2 L81.7,67.8 A3.2,3.2 0 0 1 78.5,71 L64.5,71 A3.2,3.2 0 0 1 61.3,67.8 L61.3,44.2 A3.2,3.2 0 0 1 64.5,41 Z" />
+            <!-- 3 Purple Open Squiggles stacked cleanly inside front card -->
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#6B2CA0"
+                android:strokeWidth="1.25"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M65.7,49.2 C65.4,46.9 68.9,45.8 71.5,47.2 C74.1,48.6 77.0,46.1 77.3,48.4 C77.6,50.7 74.1,51.8 71.5,50.4 C68.9,49.0 66.0,51.5 65.7,49.2 Z M65.7,56.4 C65.4,54.1 68.9,53.0 71.5,54.4 C74.1,55.8 77.0,53.3 77.3,55.6 C77.6,57.9 74.1,59.0 71.5,57.6 C68.9,56.2 66.0,58.7 65.7,56.4 Z M65.7,63.6 C65.4,61.3 68.9,60.2 71.5,61.6 C74.1,63.0 77.0,60.5 77.3,62.8 C77.6,65.1 74.1,66.2 71.5,64.8 C68.9,63.4 66.0,65.9 65.7,63.6 Z" />
+        </group>
+    </group>
+</vector>
