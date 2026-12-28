@@ -5,7 +5,7 @@ import kotlin.random.Random
 /**
  * Pure, deterministic state machine for Set.
  * Keeps zero Android/UI dependencies so it can be shared directly in KMP (Web/iOS)
- * and reused on a host device or server for future multi-device multiplayer.
+ * and reused on a host device or server for multi-device play.
  */
 class SetGameEngine(
     initialConfig: GameConfig = GameConfig(),
@@ -27,12 +27,27 @@ class SetGameEngine(
         return when (command) {
             is GameCommand.StartNewGame -> startNewGame(command.config, nowMs, command.seed)
             is GameCommand.PressPlayerButton -> onPressPlayerButton(command.playerId, nowMs)
-            is GameCommand.ToggleCardSelection -> onToggleCardSelection(command.cardId, nowMs)
+            is GameCommand.ToggleCardSelection -> onToggleCardSelection(command.cardId, command.playerId, nowMs)
+            is GameCommand.SubmitDirectSet -> onSubmitDirectSet(command.playerId, command.cardIds, nowMs)
             is GameCommand.Tick -> onTick(nowMs)
             is GameCommand.UpdateConfig -> onUpdateConfig(command.config, nowMs)
-            GameCommand.PauseGame -> onPauseGame(nowMs)
+            is GameCommand.PauseGame -> onPauseGame(command.byPlayerName, nowMs)
             GameCommand.ResumeGame -> onResumeGame(nowMs)
         }
+    }
+
+    /**
+     * Releases an active buzz-in claim cleanly without penalty (e.g., if the claiming
+     * client disconnects mid-claim in multi-device mode).
+     */
+    fun cancelActiveClaimForPlayer(playerId: Int, nowMs: Long): GameState {
+        val claim = state.activeClaim ?: return state
+        if (claim.playerId != playerId) return state
+        state = state.copy(
+            activeClaim = null,
+            nowMs = nowMs,
+        )
+        return state
     }
 
     fun startWithDeck(
@@ -57,6 +72,7 @@ class SetGameEngine(
             config = config,
             phase = GamePhase.PLAYING,
             isPaused = false,
+            pausedByName = null,
             boardSlots = boardSlots.toList(),
             deckRemaining = deck.size,
             players = players,
@@ -96,7 +112,7 @@ class SetGameEngine(
         return state
     }
 
-    private fun onPauseGame(nowMs: Long): GameState {
+    private fun onPauseGame(byPlayerName: String?, nowMs: Long): GameState {
         if (state.phase != GamePhase.PLAYING || state.isPaused) return state
 
         // Check if an active claim already expired right as pause occurred
@@ -105,6 +121,7 @@ class SetGameEngine(
 
         state = state.copy(
             isPaused = true,
+            pausedByName = byPlayerName,
             accumulatedElapsedMs = state.elapsedMs(nowMs),
             activeSegmentStartedAtMs = null,
             pausedAtMs = nowMs,
@@ -135,6 +152,7 @@ class SetGameEngine(
 
         state = state.copy(
             isPaused = false,
+            pausedByName = null,
             activeSegmentStartedAtMs = nowMs,
             pausedAtMs = null,
             activeClaim = shiftedClaim,
@@ -153,6 +171,7 @@ class SetGameEngine(
                 playerId = claim.playerId,
                 nowMs = nowMs,
                 reason = "Time's up!",
+                includePlayerName = false,
             )
         }
         if (state.nowMs != nowMs) {
@@ -163,16 +182,13 @@ class SetGameEngine(
 
     private fun onPressPlayerButton(playerId: Int, nowMs: Long): GameState {
         if (state.phase != GamePhase.PLAYING || state.isPaused) return state
-        if (state.isSoloMode) return state
+        if (state.isSoloMode || state.config.claimMode == ClaimMode.DIRECT_RACE) return state
 
-        // Check expiration first in case a click arrives right as the timer expired
         onTick(nowMs)
         if (state.phase != GamePhase.PLAYING) return state
 
         val player = state.players.firstOrNull { it.id == playerId } ?: return state
         if (state.activeClaim != null) {
-            // Board is already claimed (either by another player or this player);
-            // selecting 3 cards submits automatically.
             return state
         }
 
@@ -194,7 +210,7 @@ class SetGameEngine(
         return state
     }
 
-    private fun onToggleCardSelection(cardId: Int, nowMs: Long): GameState {
+    private fun onToggleCardSelection(cardId: Int, playerId: Int?, nowMs: Long): GameState {
         if (state.phase != GamePhase.PLAYING || state.isPaused) return state
         onTick(nowMs)
 
@@ -204,8 +220,37 @@ class SetGameEngine(
         return if (state.isSoloMode) {
             onToggleSoloCard(cardId, nowMs)
         } else {
-            onToggleClaimCard(cardId, nowMs)
+            onToggleClaimCard(cardId, playerId, nowMs)
         }
+    }
+
+    private fun onSubmitDirectSet(playerId: Int, cardIds: List<Int>, nowMs: Long): GameState {
+        if (state.phase != GamePhase.PLAYING || state.isPaused) return state
+        if (state.config.claimMode != ClaimMode.DIRECT_RACE && !state.isSoloMode) return state
+
+        val player = state.players.firstOrNull { it.id == playerId } ?: return state
+        if (player.isOnCooldown(nowMs)) {
+            state = state.copy(nowMs = nowMs)
+            return state
+        }
+
+        val distinctIds = cardIds.distinct()
+        if (distinctIds.size != 3) return state
+
+        // In a real-time multi-device race, if another player claimed one of these cards
+        // milliseconds earlier, don't penalize the late submission.
+        val allPresent = distinctIds.all { id -> boardSlots.any { it?.id == id } }
+        if (!allPresent) {
+            state = state.copy(nowMs = nowMs)
+            return state
+        }
+
+        return evaluateSelection(
+            playerId = playerId,
+            selectedCardIds = distinctIds,
+            nowMs = nowMs,
+            includePlayerName = !state.isSoloMode,
+        )
     }
 
     private fun onToggleSoloCard(cardId: Int, nowMs: Long): GameState {
@@ -227,6 +272,7 @@ class SetGameEngine(
                 playerId = soloPlayer.id,
                 selectedCardIds = updatedSelection,
                 nowMs = nowMs,
+                includePlayerName = false,
             )
         }
 
@@ -237,8 +283,9 @@ class SetGameEngine(
         return state
     }
 
-    private fun onToggleClaimCard(cardId: Int, nowMs: Long): GameState {
+    private fun onToggleClaimCard(cardId: Int, playerId: Int?, nowMs: Long): GameState {
         val claim = state.activeClaim ?: return state
+        if (playerId != null && claim.playerId != playerId) return state
 
         val currentSelection = claim.selectedCardIds
         val updatedSelection = if (cardId in currentSelection) {
@@ -252,6 +299,7 @@ class SetGameEngine(
                 playerId = claim.playerId,
                 selectedCardIds = updatedSelection,
                 nowMs = nowMs,
+                includePlayerName = false,
             )
         }
 
@@ -266,6 +314,7 @@ class SetGameEngine(
         playerId: Int,
         selectedCardIds: List<Int>,
         nowMs: Long,
+        includePlayerName: Boolean,
     ): GameState {
         val selectedCards = selectedCardIds.mapNotNull { id ->
             boardSlots.firstOrNull { it?.id == id }
@@ -276,17 +325,24 @@ class SetGameEngine(
                 playerId = playerId,
                 nowMs = nowMs,
                 reason = "Invalid Set",
+                includePlayerName = includePlayerName,
             )
         }
 
+        val playerName = state.players.firstOrNull { it.id == playerId }?.name
         val updatedPlayers = state.players.map { player ->
             if (player.id == playerId) player.copy(score = player.score + 1) else player
         }
 
         replaceClaimedCards(selectedCardIds.toSet())
 
+        val successText = if (includePlayerName && playerName != null) {
+            "$playerName: Set!"
+        } else {
+            "Set!"
+        }
         val successFeedback = nextFeedback(
-            text = "Set!",
+            text = successText,
             kind = FeedbackKind.SUCCESS,
             nowMs = nowMs,
         )
@@ -308,6 +364,7 @@ class SetGameEngine(
         playerId: Int,
         nowMs: Long,
         reason: String,
+        includePlayerName: Boolean,
     ): GameState {
         val config = state.config
         val scoreDelta = when (config.invalidClaimPenalty) {
@@ -320,6 +377,7 @@ class SetGameEngine(
             0L
         }
 
+        val playerName = state.players.firstOrNull { it.id == playerId }?.name
         val updatedPlayers = state.players.map { player ->
             if (player.id == playerId) {
                 player.copy(
@@ -335,13 +393,14 @@ class SetGameEngine(
             if (scoreDelta != 0) append(" ($scoreDelta)")
             if (config.cooldownSeconds > 0) append(" • ${config.cooldownSeconds}s lockout")
         }
+        val prefix = if (includePlayerName && playerName != null) "$playerName: " else ""
 
         state = state.copy(
             players = updatedPlayers,
             activeClaim = null,
             soloSelectedCardIds = emptyList(),
             feedback = nextFeedback(
-                text = "$reason$penaltySuffix",
+                text = "$prefix$reason$penaltySuffix",
                 kind = FeedbackKind.ERROR,
                 nowMs = nowMs,
             ),
@@ -350,13 +409,6 @@ class SetGameEngine(
         return state
     }
 
-    /**
-     * Removes the 3 claimed cards while preserving spatial stability for all other cards:
-     * - If the board had extra cards (> 12), trailing cards shift into vacated slots in 0..11
-     *   so the board shrinks back toward 12 cards cleanly.
-     * - If fewer than 12 cards remain and the deck has cards, vacated slots in 0..11 are
-     *   refilled in place from the deck.
-     */
     private fun replaceClaimedCards(claimedIds: Set<Int>) {
         for (i in boardSlots.indices) {
             if (boardSlots[i]?.id in claimedIds) {
@@ -364,7 +416,6 @@ class SetGameEngine(
             }
         }
 
-        // Move cards beyond index 11 into empty slots inside 0..11
         if (boardSlots.size > SetDeck.STANDARD_BOARD_SIZE) {
             for (i in SetDeck.STANDARD_BOARD_SIZE until boardSlots.size) {
                 val extraCard = boardSlots[i] ?: continue
@@ -380,7 +431,6 @@ class SetGameEngine(
             }
         }
 
-        // Refill empty slots within the base 12 slots from the deck
         val baseLimit = minOf(SetDeck.STANDARD_BOARD_SIZE, boardSlots.size)
         for (i in 0 until baseLimit) {
             if (boardSlots[i] == null && deck.isNotEmpty()) {
@@ -389,10 +439,6 @@ class SetGameEngine(
         }
     }
 
-    /**
-     * If no valid Set exists on the board, automatically deals one card at a time
-     * until a valid Set exists or the deck is exhausted.
-     */
     private fun ensurePlayableBoard(
         nowMs: Long,
         fallbackFeedback: FeedbackMessage?,
@@ -437,6 +483,7 @@ class SetGameEngine(
         state = state.copy(
             phase = if (stillPlayable) GamePhase.PLAYING else GamePhase.FINISHED,
             isPaused = if (stillPlayable) state.isPaused else false,
+            pausedByName = if (stillPlayable) state.pausedByName else null,
             boardSlots = boardSlots.toList(),
             deckRemaining = deck.size,
             feedback = resultingFeedback,

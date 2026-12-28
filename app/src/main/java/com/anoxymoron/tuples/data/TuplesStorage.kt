@@ -8,10 +8,19 @@ import com.anoxymoron.tuples.core.LeaderboardEntry
 import com.anoxymoron.tuples.core.ModeLeaderboard
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 class TuplesStorage(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getOrCreateClientId(): String {
+        val existing = prefs.getString(KEY_CLIENT_ID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val generated = UUID.randomUUID().toString()
+        prefs.edit { putString(KEY_CLIENT_ID, generated) }
+        return generated
+    }
 
     fun loadConfig(): GameConfig {
         val playerCount = prefs.getInt(KEY_PLAYER_COUNT, 2)
@@ -126,5 +135,6 @@ class TuplesStorage(context: Context) {
         const val KEY_PLAYER_NAME_PREFIX = "player_name_"
         const val KEY_LEGACY_SOLO_LEADERBOARD = "solo_leaderboard_json"
         const val KEY_LEADERBOARD_PREFIX = "leaderboard_mode_"
+        const val KEY_CLIENT_ID = "device_client_id"
     }
 }

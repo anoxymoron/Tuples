@@ -48,6 +48,7 @@ data class GameState(
     val config: GameConfig = GameConfig(),
     val phase: GamePhase = GamePhase.PLAYING,
     val isPaused: Boolean = false,
+    val pausedByName: String? = null,
     val boardSlots: List<Card?> = emptyList(),
     val deckRemaining: Int = 0,
     val players: List<PlayerState> = emptyList(),

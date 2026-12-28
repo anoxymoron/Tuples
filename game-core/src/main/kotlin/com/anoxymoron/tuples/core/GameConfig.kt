@@ -5,12 +5,27 @@ enum class InvalidClaimPenalty {
     MINUS_ONE_POINT,
 }
 
+enum class ClaimMode {
+    /**
+     * Players press their SET! button to lock the board for a timed claim before picking 3 cards.
+     * Always used for single-device 2-4 player games; optional in multi-device rooms.
+     */
+    BUZZ_IN_LOCK,
+
+    /**
+     * Players select 3 cards privately on their own screens and race to submit a valid Set.
+     * Default for multi-device rooms (no buzzer button needed).
+     */
+    DIRECT_RACE,
+}
+
 data class GameConfig(
     val playerCount: Int = 2,
     val claimDurationSeconds: Int = 5,
     val invalidClaimPenalty: InvalidClaimPenalty = InvalidClaimPenalty.NONE,
     val cooldownSeconds: Int = 0,
     val playerNames: List<String> = DEFAULT_PLAYER_NAMES,
+    val claimMode: ClaimMode = ClaimMode.BUZZ_IN_LOCK,
 ) {
     init {
         require(playerCount in MIN_PLAYERS..MAX_PLAYERS) {

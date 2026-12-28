@@ -44,6 +44,9 @@ fun GameOverDialog(
     completionRank: Int?,
     onPlayAgain: () -> Unit,
     onOpenLeaderboard: () -> Unit,
+    primaryActionLabel: String = "Play Again",
+    showLeaderboardButton: Boolean = true,
+    secondaryActionLabel: String? = null,
 ) {
     Dialog(
         onDismissRequest = {},
@@ -56,6 +59,9 @@ fun GameOverDialog(
             completionRank = completionRank,
             onPlayAgain = onPlayAgain,
             onOpenLeaderboard = onOpenLeaderboard,
+            primaryActionLabel = primaryActionLabel,
+            showLeaderboardButton = showLeaderboardButton,
+            secondaryActionLabel = secondaryActionLabel,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
@@ -72,6 +78,9 @@ private fun GameOverCardContent(
     completionRank: Int?,
     onPlayAgain: () -> Unit,
     onOpenLeaderboard: () -> Unit,
+    primaryActionLabel: String = "Play Again",
+    showLeaderboardButton: Boolean = true,
+    secondaryActionLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val ranked = players.sortedByDescending { it.score }
@@ -171,21 +180,31 @@ private fun GameOverCardContent(
 
             Spacer(modifier = Modifier.height(4.dp))
 
+            if (secondaryActionLabel != null) {
+                Text(
+                    text = secondaryActionLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                OutlinedButton(
-                    onClick = onOpenLeaderboard,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    modifier = Modifier.weight(1.15f),
-                ) {
-                    Text(
-                        text = "Leaderboard",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (showLeaderboardButton) {
+                    OutlinedButton(
+                        onClick = onOpenLeaderboard,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1.15f),
+                    ) {
+                        Text(
+                            text = "Leaderboard",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 Button(
                     onClick = onPlayAgain,
@@ -193,7 +212,7 @@ private fun GameOverCardContent(
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
-                        text = "Play Again",
+                        text = primaryActionLabel,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,

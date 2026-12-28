@@ -75,7 +75,7 @@ import com.anoxymoron.tuples.ui.theme.TuplesColors
 import com.anoxymoron.tuples.ui.theme.TuplesTheme
 import kotlinx.coroutines.delay
 
-private val PauseIconVector: ImageVector by lazy {
+internal val PauseIconVector: ImageVector by lazy {
     ImageVector.Builder(
         name = "Pause",
         defaultWidth = 24.dp,
@@ -111,6 +111,50 @@ private val PauseIconVector: ImageVector by lazy {
     }.build()
 }
 
+private val MultiDeviceIconVector: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MultiDevice",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            // Left phone silhouette
+            moveTo(5f, 4f)
+            horizontalLineTo(12f)
+            curveTo(13.1f, 4f, 14f, 4.9f, 14f, 6f)
+            verticalLineTo(18f)
+            curveTo(14f, 19.1f, 13.1f, 20f, 12f, 20f)
+            horizontalLineTo(5f)
+            curveTo(3.9f, 20f, 3f, 19.1f, 3f, 18f)
+            verticalLineTo(6f)
+            curveTo(3f, 4.9f, 3.9f, 4f, 5f, 4f)
+            close()
+            moveTo(5f, 6.5f)
+            verticalLineTo(16.5f)
+            horizontalLineTo(12f)
+            verticalLineTo(6.5f)
+            horizontalLineTo(5f)
+            close()
+
+            // Right linked phone peeking from behind
+            moveTo(16f, 6f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 6f, 21f, 6.9f, 21f, 8f)
+            verticalLineTo(18f)
+            curveTo(21f, 19.1f, 20.1f, 20f, 19f, 20f)
+            horizontalLineTo(16f)
+            verticalLineTo(18f)
+            horizontalLineTo(19f)
+            verticalLineTo(8f)
+            horizontalLineTo(16f)
+            verticalLineTo(6f)
+            close()
+        }
+    }.build()
+}
+
 @Composable
 fun GameScreen(
     state: GameState,
@@ -123,6 +167,7 @@ fun GameScreen(
     onStartNewGame: () -> Unit,
     onApplySettings: (GameConfig) -> Unit,
     onClearLeaderboard: () -> Unit,
+    onOpenMultiplayer: () -> Unit,
 ) {
     var showSettings by remember { mutableStateOf(false) }
     var showLeaderboard by remember { mutableStateOf(false) }
@@ -198,6 +243,7 @@ fun GameScreen(
             onTogglePause = {
                 if (state.isPaused) onResumeGame() else onPauseGame()
             },
+            onMultiplayerClick = onOpenMultiplayer,
             onLeaderboardClick = { showLeaderboard = true },
             onRestartClick = {
                 if (state.setsFoundCount > 0 && state.phase == GamePhase.PLAYING) {
@@ -355,6 +401,7 @@ private fun TableStatusBar(
     isPaused: Boolean,
     canPauseOrResume: Boolean,
     onTogglePause: () -> Unit,
+    onMultiplayerClick: () -> Unit,
     onLeaderboardClick: () -> Unit,
     onRestartClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -405,7 +452,7 @@ private fun TableStatusBar(
             if (canPauseOrResume) {
                 IconButton(
                     onClick = onTogglePause,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
                         imageVector = if (isPaused) Icons.Rounded.PlayArrow else PauseIconVector,
@@ -415,41 +462,52 @@ private fun TableStatusBar(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
             IconButton(
+                onClick = onMultiplayerClick,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = MultiDeviceIconVector,
+                    contentDescription = "Multi-Device Play",
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            IconButton(
                 onClick = onLeaderboardClick,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(32.dp),
             ) {
                 Icon(
                     imageVector = TrophyIconVector,
                     contentDescription = "$modeTitle Leaderboard",
                     tint = Color(0xFFF6C453),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
             IconButton(
                 onClick = onRestartClick,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(32.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = "New Game",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             IconButton(
                 onClick = onSettingsClick,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(32.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = "Settings",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
@@ -638,6 +696,7 @@ fun GameScreenSoloPreview() {
             onStartNewGame = {},
             onApplySettings = {},
             onClearLeaderboard = {},
+            onOpenMultiplayer = {},
         )
     }
 }
@@ -673,6 +732,7 @@ fun GameScreenPausedPreview() {
             onStartNewGame = {},
             onApplySettings = {},
             onClearLeaderboard = {},
+            onOpenMultiplayer = {},
         )
     }
 }
@@ -720,6 +780,7 @@ fun GameScreenFourPlayersClaimPreview() {
             onStartNewGame = {},
             onApplySettings = {},
             onClearLeaderboard = {},
+            onOpenMultiplayer = {},
         )
     }
 }
